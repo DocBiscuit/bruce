@@ -532,8 +532,32 @@ void setup() {
 
     inputLockInit();
 #if defined(HAS_RESISTIVE_TOUCH)
-    // Runs before the input task exists; asks for the calibration when nothing is stored in the NVS
+#if defined(BRUCE_CYBERDECK_TOUCH_STARTUP)
+    // Our CyberDeck may be operated with a nine-pin display and NO touch controller.
+    // Skip the blocking calibration when the XPT2046 isn't responding.
+    extern bool cyberdeckTouchReady();
+    if (cyberdeckTouchReady()) {
+        // To recalibrate an existing touch panel, press BOOT only after the board
+        // starts normally and this message is visible (do not hold during reset).
+        tft.fillScreen(bruceConfig.bgColor);
+        tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+        tft.setTextSize(1);
+        tft.drawCentreString("Hold BOOT to recalibrate touch", tft.width() / 2, tft.height() / 2, 1);
+        bool forceCalibration = false;
+        for (int step = 0; step < 20; ++step) {
+            if (digitalRead(0) == LOW) forceCalibration = true;
+            delay(100);
+        }
+        // Calibration uses native ESP32 NVS storage; SD card is not required.
+        if (forceCalibration || !loadTouchCalibration()) calibrateTouch();
+        tft.fillScreen(bruceConfig.bgColor);
+    } else {
+        Serial.println("[CyberDeck] XPT2046 missing; skipping touch calibration");
+    }
+#else
+    // Runs before the input task exists; asks for calibration when nothing is stored in NVS.
     if (!loadTouchCalibration()) calibrateTouch();
+#endif
 #endif
     // This task keeps running all the time, will never stop
     xTaskCreate(
