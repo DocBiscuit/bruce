@@ -11,6 +11,9 @@
 // A plain 9-pin ILI9341 TFT has NO touch controller: use BOOT fallback.
 static bool touchReady = false;
 
+// Used by Bruce startup to avoid entering touch calibration when no XPT2046 is detected.
+bool cyberdeckTouchReady() { return touchReady; }
+
 static DeviceButtons bootButton() {
     DeviceButtons cfg;
     cfg.btn1 = 0;          // ESP32-S3 BOOT button (active-low)
@@ -62,7 +65,7 @@ void _setup_gpio() {
 
     // These modules are not physically attached.
     bruceConfigPins.NRF24_bus = {};
-    bruceConfigPins.SDCARD_bus = {};
+    bruceConfigPins.SDCARD_bus = {}; // SCK/MISO/MOSI/CS all NC; LittleFS remains available
 
     // No independent one-wire / single-pin 433 MHz radio
     bruceConfigPins.rfTx = -1;
@@ -96,6 +99,12 @@ void InputHandler(void) {
     BruceTouchPoint point;
     if (hal_touch_read(touchConfig(), point)) {
         lastTouch = millis();
+        // Raw-to-screen mapping diagnostic; calibration is stored in NVS, not an SD card.
+        static unsigned long lastLog = 0;
+        if (millis() - lastLog >= 200) {
+            Serial.printf("[CyberDeck touch] x=%d y=%d rotation=%d\n", point.x, point.y, bruceConfigPins.rotation);
+            lastLog = millis();
+        }
         hal_touch_apply(point);
     }
 }
