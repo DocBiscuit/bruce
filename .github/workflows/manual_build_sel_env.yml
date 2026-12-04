@@ -37,6 +37,7 @@ on:
           - "esp32-s3-devkitc-1"
           - "esp32-s3-devkitc-1-psram"
           - "esp32s3-ili9341"
+          - "cyberdeck-s3-n16r8-touch"
           - "esp32-s3-n16r8-st7789v"
           - "esp32s3-st7789"
           - "esp-wroom32-ili9341"
